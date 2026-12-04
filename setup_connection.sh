@@ -38,7 +38,7 @@ site_url=${site_url%/}
 [[ $site_url =~ ^http://(${hostname_pattern})$ ]] || fail 'Enter the EC2 hostname or IP address with http://.'
 site_host=${BASH_REMATCH[1]}
 
-sudo -v
+sudo -n true
 db_user=$(node -p 'encodeURIComponent(process.argv[1])' -- "${db_user:-postgres}")
 db_name=$(node -p 'encodeURIComponent(process.argv[1])' -- "${db_name:-postgres}")
 db_password=$(printf '%s' "${db_password:-postgres}" | node -p 'encodeURIComponent(require("node:fs").readFileSync(0, "utf8"))')
