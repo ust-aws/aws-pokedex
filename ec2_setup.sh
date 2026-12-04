@@ -8,14 +8,14 @@ source /etc/os-release
 [[ $ID == ubuntu ]] || { echo 'This script requires Ubuntu.' >&2; exit 1; }
 
 sudo -n true
+# Drop any NodeSource source (image or earlier run); a different Signed-By path breaks apt.
+{ sudo grep -rlZ deb.nodesource.com /etc/apt/sources.list.d || true; } | xargs -0 -r sudo rm -f
 sudo apt-get update
 sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
 sudo apt-get install -y ca-certificates curl git gnupg nginx openssl postgresql-client rsync
 
 download_dir=$(mktemp -d)
 trap 'rm -rf -- "$download_dir"' EXIT
-
-sudo rm -f /etc/apt/sources.list.d/nodesource.list /etc/apt/sources.list.d/nodesource.sources
 
 curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o "$download_dir/nodesource.asc"
 gpg --batch --dearmor -o "$download_dir/nodesource.gpg" "$download_dir/nodesource.asc"
