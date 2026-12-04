@@ -143,4 +143,14 @@ if ! curl -fsS --retry 8 --retry-all-errors --retry-delay 2 --max-time 10 \
 fi
 curl -fsS --max-time 10 -H "Host: $site_host" http://127.0.0.1/ -o /dev/null
 printf '\nOpen %s\n' "$site_url"
-printf 'Set the S3 upload CORS origin to %s and allow POST.\n' "$site_url"
+
+cat <<MSG
+
+Paste these into the S3 console for bucket ${bucket}.
+
+Permissions > Cross-origin resource sharing (CORS) > Edit:
+[{"AllowedOrigins":["${site_url}"],"AllowedMethods":["POST"],"AllowedHeaders":["*"],"MaxAgeSeconds":3000}]
+
+Permissions > Bucket policy > Edit (turn off the public bucket policy blocks first):
+{"Version":"2012-10-17","Statement":[{"Sid":"PublicReadImages","Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::${bucket}/images/*"}]}
+MSG
