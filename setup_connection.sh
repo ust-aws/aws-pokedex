@@ -112,6 +112,8 @@ WantedBy=multi-user.target
 EOF
 
 cat > "$staging/pokedex.conf" <<EOF
+server_names_hash_bucket_size 128;
+
 server {
     listen 80;
     server_name ${site_host};
