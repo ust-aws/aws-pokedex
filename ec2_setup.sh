@@ -7,7 +7,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 source /etc/os-release
 [[ $ID == ubuntu ]] || { echo 'This script requires Ubuntu.' >&2; exit 1; }
 
-sudo -v
+sudo -n true
 sudo apt-get update
 sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
 sudo apt-get install -y ca-certificates curl git gnupg nginx openssl postgresql-client rsync
