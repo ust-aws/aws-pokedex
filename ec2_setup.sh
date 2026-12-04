@@ -12,7 +12,7 @@ sudo -n true
 { sudo grep -rlZ deb.nodesource.com /etc/apt/sources.list.d || true; } | xargs -0 -r sudo rm -f
 sudo apt-get update
 sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
-sudo apt-get install -y ca-certificates curl git gnupg nginx openssl postgresql-client rsync
+sudo apt-get install -y ca-certificates cowsay curl git gnupg nginx openssl postgresql-client rsync
 
 download_dir=$(mktemp -d)
 trap 'rm -rf -- "$download_dir"' EXIT
