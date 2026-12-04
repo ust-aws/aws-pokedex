@@ -76,6 +76,27 @@ test('a seeded admin can log in and access an admin route', async () => {
   assertPublicUser(response.body.user);
 });
 
+test('the default admin credentials require workshop mode', async (t) => {
+  const previous = process.env.WORKSHOP_ADMIN_LOGIN;
+  t.after(() => {
+    if (previous === undefined) delete process.env.WORKSHOP_ADMIN_LOGIN;
+    else process.env.WORKSHOP_ADMIN_LOGIN = previous;
+  });
+  const workshop = { email: 'admin', password: 'admin' };
+  delete process.env.WORKSHOP_ADMIN_LOGIN;
+  await assert.rejects(seedAdmin(workshop.email, workshop.password));
+  process.env.WORKSHOP_ADMIN_LOGIN = 'true';
+  await seedAdmin(workshop.email, workshop.password);
+  const login = await request(app).post('/auth/login').send(workshop).expect(200);
+  assert.equal(login.body.user.role, 'admin');
+  assert.equal(login.body.user.email, 'admin');
+  assertNoPassword(login.body);
+  await request(app).post('/auth/login').send({ ...workshop, password: 'wrong' }).expect(401);
+  await request(app).post('/auth/register').send({ ...workshop, username: 'trainer' }).expect(400);
+  delete process.env.WORKSHOP_ADMIN_LOGIN;
+  await request(app).post('/auth/login').send(workshop).expect(400);
+});
+
 test('invalid registration and login bodies return JSON 400 responses', async () => {
   const invalidRegistrations = [
     {}, { ...credentials, email: 'invalid' }, { ...credentials, username: ' ' },

@@ -9,7 +9,10 @@ const argumentsSchema = z.tuple([
 ]);
 
 export async function seedAdmin(email: string, password: string) {
-  const [normalizedEmail, validPassword] = argumentsSchema.parse([email, password]);
+  const [normalizedEmail, validPassword] = email === 'admin' && password === 'admin' &&
+    process.env.WORKSHOP_ADMIN_LOGIN === 'true'
+    ? [email, password]
+    : argumentsSchema.parse([email, password]);
   const { db } = await import('../src/db/index.ts');
   const [admin] = await db.insert(users).values({
     email: normalizedEmail,

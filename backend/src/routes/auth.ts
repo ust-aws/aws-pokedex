@@ -7,13 +7,20 @@ import { hashPassword, publicUserFields, requireAuth, signToken, verifyPassword 
 import { HttpError } from '../errors.ts';
 import { validateBody } from '../validation.ts';
 
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
+const normalizedEmail = z.string().trim().toLowerCase();
+const emailSchema = normalizedEmail.pipe(z.email());
 const registerSchema = z.object({
   email: emailSchema,
   username: z.string().trim().min(1),
   password: z.string().min(8),
 });
-const loginSchema = z.object({ email: emailSchema, password: z.string().min(1) });
+const loginSchema = z.object({
+  email: normalizedEmail.pipe(z.union([
+    z.email(),
+    z.literal('admin').refine(() => process.env.WORKSHOP_ADMIN_LOGIN === 'true'),
+  ], { error: 'Invalid email address' })),
+  password: z.string().min(1),
+});
 
 export function isDuplicateUser(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -48,7 +55,8 @@ authRouter.post('/login', async (req, res) => {
   const input = validateBody(loginSchema, req);
   const [user] = await db.select({ ...publicUserFields, passwordHash: users.passwordHash }).from(users)
     .where(and(sql`lower(${users.email}) = ${input.email}`, isNull(users.deletedAt)));
-  if (!user || !await verifyPassword(input.password, user.passwordHash)) {
+  if (!user || (input.email === 'admin' && user.role !== 'admin') ||
+      !await verifyPassword(input.password, user.passwordHash)) {
     throw new HttpError(401, 'Invalid email or password.');
   }
   const { passwordHash: _passwordHash, ...publicUser } = user;

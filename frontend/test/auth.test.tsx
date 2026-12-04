@@ -132,6 +132,24 @@ describe("session and route guards", () => {
 describe("auth forms", () => {
   beforeEach(() => { navigation.pathname = "/login"; });
 
+  it("accepts the admin login name in workshop mode", async () => {
+    vi.stubEnv("NEXT_PUBLIC_WORKSHOP_ADMIN_LOGIN", "true");
+    const fetch = vi.fn().mockResolvedValue(Response.json({ token: "new-token", user }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      render(<Form />);
+      const actor = userEvent.setup();
+      await actor.type(await screen.findByLabelText("Email or admin"), "admin");
+      await actor.type(screen.getByLabelText("Password", { exact: true }), "admin");
+      await actor.click(screen.getByRole("button", { name: "Log in" }));
+      expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/auth/login"), expect.objectContaining({
+        body: JSON.stringify({ email: "admin", password: "admin" }),
+      }));
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   async function fill(mode: "login" | "register" = "login") {
     const actor = userEvent.setup();
     await actor.type(await screen.findByLabelText("Email"), " Boss@Example.com ");

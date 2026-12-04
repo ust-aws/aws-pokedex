@@ -15,6 +15,7 @@ type Errors = Partial<Record<"email" | "username" | "password" | "form", string>
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const registering = mode === "register";
+  const workshopLogin = !registering && process.env.NEXT_PUBLIC_WORKSHOP_ADMIN_LOGIN === "true";
   const { login, register } = useAuth();
   const submitting = useRef(false);
   const [pending, setPending] = useState(false);
@@ -30,7 +31,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     const username = String(data.get("username") ?? "").trim();
     const password = String(data.get("password") ?? "");
     const next: Errors = {};
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Enter a valid email address.";
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (!validEmail && !(workshopLogin && email === "admin")) {
+      next.email = workshopLogin ? "Enter a valid email address or admin." : "Enter a valid email address.";
+    }
     if (registering && !username) next.username = "Enter a username.";
     if (!password || (registering && password.length < 8)) {
       next.password = registering ? "Use at least eight characters." : "Enter your password.";
@@ -80,8 +84,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
                     <FieldError id="username-error">{errors.username}</FieldError>
                   </Field>}
                   <Field data-invalid={!!errors.email}>
-                    <FieldLabel htmlFor="email">Email</FieldLabel>
-                    <Input id="email" name="email" type="email" autoComplete="email" required aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} />
+                    <FieldLabel htmlFor="email">{workshopLogin ? "Email or admin" : "Email"}</FieldLabel>
+                    <Input id="email" name="email" type={workshopLogin ? "text" : "email"} autoComplete={workshopLogin ? "username" : "email"} required aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} />
                     <FieldError id="email-error">{errors.email}</FieldError>
                   </Field>
                   <Field data-invalid={!!errors.password}>
